@@ -1,0 +1,22 @@
+# Caméras de trafic proches de tes zones, à compléter à la main.
+# Aucune source officielle ne publie les coordonnées des caméras : relève-les
+# toi-même (clic droit sur Google Maps > copier les coordonnées).
+#
+# Champs :
+#   name       : nom affiché
+#   lat, lon   : position GPS
+#   url        : lien vers la page de la caméra (ouvert depuis la notification)
+#   image_url  : (optionnel) URL directe de l'image, jointe à la notification
+#                UNIQUEMENT si image_allowed: true
+#   image_allowed : mettre true seulement si les conditions d'utilisation
+#                   autorisent la rediffusion automatique (ce n'est PAS le cas
+#                   du Verkeerscentrum Vlaanderen).
+#
+# Exemple (coordonnées à vérifier avant usage) :
+# - name: A4 Wavre Nord PTZ
+#   lat: 50.0
+#   lon: 4.0
+#   url: https://trafiroutes.wallonie.be/trafiroutes/cameras/
+#   image_allowed: false
+
+cameras: []

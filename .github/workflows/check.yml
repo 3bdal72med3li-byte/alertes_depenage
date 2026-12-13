@@ -1,0 +1,59 @@
+name: Alertes dépannage
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub peut retarder l'exécution de quelques minutes
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Envoyer seulement une notification de test"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # nécessaire pour pousser state.json
+
+concurrency:
+  group: alertes
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Vérifier les flux et notifier
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          WALLONIE_FEED_URL: ${{ secrets.WALLONIE_FEED_URL }}
+          WALLONIE_USERNAME: ${{ secrets.WALLONIE_USERNAME }}
+          WALLONIE_PASSWORD: ${{ secrets.WALLONIE_PASSWORD }}
+          TEST_NOTIFICATION: ${{ inputs.test && '1' || '' }}
+        run: python check.py
+
+      - name: Sauvegarder state.json
+        if: ${{ !inputs.test }}
+        run: |
+          if git diff --quiet -- state.json; then
+            echo "state.json inchangé"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          git commit -m "Mise à jour de state.json"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1

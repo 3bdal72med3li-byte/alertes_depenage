@@ -1,0 +1,99 @@
+# Configuration des alertes « véhicule en panne ».
+# Modifiable sans toucher au code.
+
+# Personnalisation des messages reçus sur le téléphone.
+# language : ar (arabe) ou fr (français). Le code et les logs restent en français.
+language: ar
+recipient:
+  name: حنان          # prénom affiché dans chaque notification (Hanane)
+
+# Dépôts de dépannage : chaque alerte indique la distance (à vol d'oiseau) jusqu'au dépôt le plus proche.
+# label = nom affiché dans les notifications. Supprimer la liste pour désactiver.
+depots:
+  - name: Louvain
+    label: لوفان
+    address: takeldienst4u, Naamsesteenweg 232, 3001 Heverlee
+    lat: 50.860776
+    lon: 4.695588
+  - name: Wavre
+    label: وافر
+    address: Chaussée de Wavre 503, 1390 Grez-Doiceau
+    lat: 50.730997
+    lon: 4.646078
+
+# N'envoie pas d'alerte pour un incident signalé depuis plus de N minutes
+# (évite une rafale d'alertes déjà résolues, par exemple au premier lancement). null = pas de limite.
+max_age_minutes: 120
+
+# Canal d'envoi des notifications. Valeurs possibles : ntfy (plus tard : telegram)
+notifier: ntfy
+
+ntfy:
+  server: https://ntfy.sh          # le nom du canal est lu dans la variable d'environnement NTFY_TOPIC
+  priority: high                   # min, low, default, high, urgent
+  # Priorité plus forte pour les interventions plus lourdes (urgent = sonne même en mode « Ne pas déranger » si autorisé)
+  priority_by_subtype:
+    brokenDownHeavyLorry: urgent
+    brokenDownBus: urgent
+    vehicleOnFire: urgent
+  tags: [warning, car]
+
+# Zones surveillées : cercles (centre en degrés GPS, rayon en km), centrés sur les dépôts.
+# label = nom affiché dans les notifications.
+zones:
+  - name: Louvain
+    label: لوفان
+    lat: 50.860776     # dépôt takeldienst4u, Heverlee
+    lon: 4.695588
+    radius_km: 10
+  - name: Wavre
+    label: وافر
+    lat: 50.730997     # dépôt de Grez-Doiceau
+    lon: 4.646078
+    radius_km: 10
+
+# Types d'incidents DATEX II retenus.
+# Clé = type d'enregistrement DATEX II (xsi:type), valeur = sous-types acceptés
+# (valeur des champs « ...Type » de l'enregistrement). Liste vide = tous les sous-types.
+incident_types:
+  VehicleObstruction:
+    - brokenDownVehicle
+    - brokenDownHeavyLorry
+    - brokenDownBus
+    - abandonedVehicle
+    - damagedVehicle
+    - vehicleStuck
+    - vehicleOnFire
+    - unlitVehicleOnTheRoad
+  # Décommente pour recevoir aussi les accidents :
+  # Accident: []
+
+sources:
+  verkeerscentrum:
+    enabled: true
+    label: Verkeerscentrum Vlaanderen
+    url: https://www.verkeerscentrum.be/uitwisseling/datex2v3full
+    attribution: "Verkeerscentrum Vlaanderen (CC BY 4.0)"
+    cameras_page: https://www.verkeerscentrum.be/camerabeelden
+  wallonie:
+    # Accès sur demande au SPW (voir README). Activer quand les identifiants sont reçus.
+    enabled: false
+    label: SPW Wallonie
+    url_env: WALLONIE_FEED_URL
+    username_env: WALLONIE_USERNAME
+    password_env: WALLONIE_PASSWORD
+    attribution: "Service public de Wallonie"
+    cameras_page: https://trafiroutes.wallonie.be/trafiroutes/cameras/
+
+cameras:
+  file: cameras.yaml
+  max_distance_km: 2
+
+geocoding:
+  # Nom de la route via OpenStreetMap Nominatim (le flux n'en contient pas)
+  enabled: true
+  user_agent: alertes-depannage/1.0 (github.com)
+
+timezone: Europe/Brussels
+state_file: state.json
+http_timeout_s: 30
